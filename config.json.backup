@@ -1,0 +1,14 @@
+{
+  "mysql": {
+    "host": "127.0.0.1:3307",
+    "user": "semaphore",
+    "pass": "semaphore",
+    "name": "semaphore_dev"
+  },
+  "dialect": "mysql",
+  "port": ":3000",
+  "tmp_path": "/tmp/semaphore-dev",
+  "cookie_hash": "30/Xy9X+CTW+t+c0qs6UqsIIDZiBZdIe",
+  "cookie_encryption": "ladmKS8VwQPn0vbFPeuGQBkQz3Ia3Lin",
+  "access_key_encryption": "VCbKcp0Jrf06UVUNK4V+UVkagYleuo+8"
+}

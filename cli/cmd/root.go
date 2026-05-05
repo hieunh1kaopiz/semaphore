@@ -21,6 +21,7 @@ import (
 	"github.com/semaphoreui/semaphore/services/schedules"
 	"github.com/semaphoreui/semaphore/services/server"
 	"github.com/semaphoreui/semaphore/services/tasks"
+	ltupoller "github.com/semaphoreui/semaphore/services/ltu_version_checker"
 	"github.com/semaphoreui/semaphore/util"
 	log "github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
@@ -186,6 +187,19 @@ func runService() {
 
 	go schedulePool.Run()
 	go taskPool.Run()
+
+	if ltuStore, ok := store.(db.LtuVersionStore); ok {
+		pollInterval := 5 * time.Minute
+		if v := os.Getenv("LTU_POLL_INTERVAL_MINUTES"); v != "" {
+			var mins int
+			if _, err := fmt.Sscanf(v, "%d", &mins); err == nil && mins > 0 {
+				pollInterval = time.Duration(mins) * time.Minute
+			}
+		}
+		go ltupoller.RunPollerLoop(store, ltuStore, pollInterval)
+	} else {
+		log.Warn("[ltu-poller] store does not implement LtuVersionStore, poller disabled")
+	}
 
 	secretStorageSyncScheduler.Start()
 	defer secretStorageSyncScheduler.Stop()
