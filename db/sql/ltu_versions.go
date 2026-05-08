@@ -63,6 +63,17 @@ func (d *SqlDb) GetClientVersions(projectID int) ([]db.LtuClientVersion, error) 
 	return versions, nil
 }
 
+func (d *SqlDb) GetClientVersionByHost(projectID int, hostName string) (db.LtuClientVersion, error) {
+	var v db.LtuClientVersion
+	err := d.Sql().SelectOne(
+		&v,
+		d.PrepareQuery("select id, project_id, inventory_id, host_name, current_tag, updated_at"+
+			" from ltu_client_versions where project_id=? and host_name=?"),
+		projectID, hostName,
+	)
+	return v, err
+}
+
 func (d *SqlDb) UpsertClientVersion(projectID, inventoryID int, hostName, tag string) error {
 	now := tz.Now()
 

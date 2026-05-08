@@ -15,5 +15,6 @@ type LtuVersionStore interface {
 	GetLatestAvailableVersion(projectID, repoID int) (string, time.Time, error)
 	UpsertAvailableVersion(projectID, repoID int, tag string) error
 	GetClientVersions(projectID int) ([]LtuClientVersion, error)
+	GetClientVersionByHost(projectID int, hostName string) (LtuClientVersion, error)
 	UpsertClientVersion(projectID, inventoryID int, hostName, tag string) error
 }

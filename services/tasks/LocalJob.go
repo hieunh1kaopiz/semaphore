@@ -774,6 +774,13 @@ func (t *LocalJob) Run(username string, incomingVersion *string, alias string) (
 		}
 	}
 
+	// LTU custom: expose project/template/inventory/task IDs for deploy callback
+	environmentVariables = append(environmentVariables, fmt.Sprintf("SEMAPHORE_PROJECT_ID=%d", t.Task.ProjectID))
+	environmentVariables = append(environmentVariables, fmt.Sprintf("SEMAPHORE_TEMPLATE_ID=%d", t.Task.TemplateID))
+	environmentVariables = append(environmentVariables, fmt.Sprintf("SEMAPHORE_INVENTORY_ID=%d", t.Inventory.ID))
+	environmentVariables = append(environmentVariables, fmt.Sprintf("SEMAPHORE_TASK_ID=%d", t.Task.ID))
+	// LTU custom end
+
 	if t.killed {
 		t.SetStatus(task_logger.TaskStoppedStatus)
 		return nil

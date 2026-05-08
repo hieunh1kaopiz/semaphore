@@ -67,6 +67,10 @@ const routes = [
     component: Runners,
   },
   {
+    path: '/project/:projectId/instances',
+    component: () => import('@/views/ltu/InstancesTab.vue'),
+  },
+  {
     path: '/project/:projectId/schedule',
     component: Schedule,
   },

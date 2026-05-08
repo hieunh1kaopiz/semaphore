@@ -308,6 +308,7 @@ func Route(
 	projectUserAPI.Path("/inventory").HandlerFunc(projects.AddInventory).Methods("POST")
 
 	projectUserAPI.Path("/clients").HandlerFunc(projects.GetClients).Methods("GET", "HEAD")
+	projectUserAPI.Path("/clients/{host_name}/version").HandlerFunc(projects.UpdateClientVersion).Methods("PUT")
 
 	projectUserAPI.Path("/environment").HandlerFunc(projects.GetEnvironment).Methods("GET", "HEAD")
 	projectUserAPI.Path("/environment").HandlerFunc(environmentController.AddEnvironment).Methods("POST")

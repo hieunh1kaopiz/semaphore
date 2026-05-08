@@ -6,7 +6,15 @@
         key="history"
         :to="`/project/${projectId}/history`"
         data-testid="dashboard-history"
-      >{{ $t('history') }}
+        >{{ $t('history') }}
+      </v-tab>
+
+      <v-tab
+        key="instances"
+        :to="`/project/${projectId}/instances`"
+        data-testid="dashboard-instances"
+      >
+        Instances
       </v-tab>
 
       <v-tab
@@ -14,7 +22,8 @@
         key="stats"
         :to="`/project/${projectId}/stats`"
         data-testid="dashboard-stats"
-      >{{ $t('project_stats') }}</v-tab>
+        >{{ $t('project_stats') }}</v-tab
+      >
 
       <v-tab key="activity" :to="`/project/${projectId}/activity`">{{ $t('activity') }}</v-tab>
 
@@ -23,7 +32,7 @@
         key="settings"
         :to="`/project/${projectId}/settings`"
         data-testid="dashboard-settings"
-      >{{ $t('settings') }}
+        >{{ $t('settings') }}
       </v-tab>
 
       <v-tab
@@ -36,13 +45,11 @@
       </v-tab>
     </v-tabs>
 
-    <v-divider style="margin-top: -1px;" />
+    <v-divider style="margin-top: -1px" />
   </div>
 </template>
 <script>
-
 export default {
-
   props: {
     projectId: Number,
     projectType: String,
@@ -60,6 +67,5 @@ export default {
       id: null,
     };
   },
-
 };
 </script>
