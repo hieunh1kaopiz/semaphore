@@ -25,6 +25,10 @@ export default {
   components: { IndeterminateProgressCircular },
   props: {
     status: String,
+    japaneseLabels: {
+      type: Boolean,
+      default: false,
+    },
   },
 
   methods: {
@@ -54,25 +58,51 @@ export default {
     },
 
     humanizeStatus(status) {
+      const en = {
+        [TaskStatus.WAITING]: 'Waiting',
+        [TaskStatus.STARTING]: 'Starting...',
+        [TaskStatus.RUNNING]: 'Running',
+        [TaskStatus.SUCCESS]: 'Success',
+        [TaskStatus.ERROR]: 'Failed',
+        [TaskStatus.STOPPING]: 'Stopping...',
+        [TaskStatus.STOPPED]: 'Stopped',
+        [TaskStatus.CONFIRMED]: 'Confirmed',
+        [TaskStatus.WAITING_CONFIRMATION]: 'Waiting confirmation',
+      };
+
+      const ja = {
+        [TaskStatus.WAITING]: '待機中',
+        [TaskStatus.STARTING]: '開始中...',
+        [TaskStatus.RUNNING]: '実行中',
+        [TaskStatus.SUCCESS]: '成功',
+        [TaskStatus.ERROR]: '失敗',
+        [TaskStatus.STOPPING]: '停止中...',
+        [TaskStatus.STOPPED]: '停止済み',
+        [TaskStatus.CONFIRMED]: '承認済み',
+        [TaskStatus.WAITING_CONFIRMATION]: '承認待ち',
+      };
+
+      const dict = this.japaneseLabels ? ja : en;
+
       switch (status) {
         case TaskStatus.WAITING:
-          return 'Waiting';
+          return dict[TaskStatus.WAITING];
         case TaskStatus.STARTING:
-          return 'Starting...';
+          return dict[TaskStatus.STARTING];
         case TaskStatus.RUNNING:
-          return 'Running';
+          return dict[TaskStatus.RUNNING];
         case TaskStatus.SUCCESS:
-          return 'Success';
+          return dict[TaskStatus.SUCCESS];
         case TaskStatus.ERROR:
-          return 'Failed';
+          return dict[TaskStatus.ERROR];
         case TaskStatus.STOPPING:
-          return 'Stopping...';
+          return dict[TaskStatus.STOPPING];
         case TaskStatus.STOPPED:
-          return 'Stopped';
+          return dict[TaskStatus.STOPPED];
         case TaskStatus.CONFIRMED:
-          return 'Confirmed';
+          return dict[TaskStatus.CONFIRMED];
         case TaskStatus.WAITING_CONFIRMATION:
-          return 'Waiting confirmation';
+          return dict[TaskStatus.WAITING_CONFIRMATION];
         default:
           throw new Error(`Unknown task status ${status}`);
       }

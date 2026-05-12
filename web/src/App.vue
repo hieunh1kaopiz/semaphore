@@ -1,5 +1,6 @@
 <template>
-  <v-app v-if="state === 'success'" class="app">
+  <router-view v-if="$route.meta && $route.meta.embed" />
+  <v-app v-else-if="state === 'success'" class="app">
     <YesNoDialog
       :title="$t('projectRestoreResult')"
       v-model="restoreProjectResultDialog"
@@ -1099,6 +1100,12 @@ export default {
   async created() {
     if (localStorage.getItem('darkMode') === '1') {
       this.darkMode = true;
+    }
+
+    if (this.$route.meta && this.$route.meta.embed) {
+      // Embed iframe mode renders <router-view> directly and skips the app shell.
+      this.state = 'success';
+      return;
     }
 
     try {

@@ -4,12 +4,15 @@
     :max-width="1000"
     :hide-buttons="true"
     :expandable="true"
+    content-class="task-log-dialog"
     no-body-paddings
     @close="onClose()"
     test-id="taskLogDialog"
   >
     <template v-slot:title={}>
-      <div class="text-truncate" style="max-width: calc(100% - 36px);">
+      <div class="text-truncate task-log-dialog__title">
+        <span class="breadcrumbs__item">タスクログ</span>
+        <v-icon>mdi-chevron-right</v-icon>
         <v-skeleton-loader
           v-if="template == null"
           type="button"
@@ -53,9 +56,20 @@
   </EditDialog>
 </template>
 <style lang="scss">
+.task-log-dialog {
+  .v-card__title,
+  .v-card__text {
+    padding: 10px !important;
+  }
+}
+
+.task-log-dialog__title {
+  max-width: calc(100% - 36px);
+}
+
 .task-log-view__placeholder {
-  margin-left: 24px;
-  margin-right: 24px;
+  margin-left: 10px;
+  margin-right: 10px;
   height: calc(100dvh - 208px);
 }
 </style>

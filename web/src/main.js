@@ -14,6 +14,30 @@ import vuetify from './plugins/vuetify';
 import './assets/scss/main.scss';
 import i18n from './plugins/i18';
 
+// Iframe / deep-link: ?access_token= when session cookie cannot be sent (cross-site embed).
+// Token is removed from the URL right after being applied.
+(function applyEmbedAccessToken() {
+  try {
+    const q = new URLSearchParams(window.location.search);
+    const t = q.get('access_token');
+    if (t) {
+      axios.defaults.headers.common.Authorization = `Bearer ${t}`;
+      try {
+        window.sessionStorage.setItem('semaphore_embed_access_token', t);
+      } catch (e) { /* storage may be denied in some iframe contexts */ }
+      const u = new URL(window.location.href);
+      u.searchParams.delete('access_token');
+      const qs = u.searchParams.toString();
+      window.history.replaceState({}, '', u.pathname + (qs ? `?${qs}` : '') + u.hash);
+    } else {
+      const cached = window.sessionStorage.getItem('semaphore_embed_access_token');
+      if (cached) {
+        axios.defaults.headers.common.Authorization = `Bearer ${cached}`;
+      }
+    }
+  } catch (e) { /* ignore */ }
+}());
+
 const convert = new AnsiUp();
 convert.ansi_colors = [
   [

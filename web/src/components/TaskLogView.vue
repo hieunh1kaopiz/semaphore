@@ -14,7 +14,7 @@
 
       <span
         class="d-inline-block"
-        v-if="item.commit_message"
+        v-if="item.commit_message && !isEmbedRoute"
       >
         <v-icon small>mdi-source-fork</v-icon>
         {{ item.commit_message }}
@@ -24,13 +24,18 @@
     <div
       class="overflow-auto text-no-wrap px-5 task-log-view__status"
     >
-      <TaskStatus :status="item.status" data-testid="task-status" />
+      <TaskStatus :status="item.status" :japanese-labels="isEmbedRoute" data-testid="task-status" />
 
       <span class="ml-3 hidden-xs-only task-log-view__status_part">
 
-        Started <span v-if="user">by <b>{{ user.name }}</b></span>
-
-        at <b>{{ item.start | formatDate }}</b>
+        <template v-if="isEmbedRoute">
+          実行者 <span v-if="user"><b>{{ user.name }}</b></span>
+          <span v-if="!user">—</span> / 開始時刻 <b>{{ item.start | formatDate }}</b>
+        </template>
+        <template v-else>
+          Started <span v-if="user">by <b>{{ user.name }}</b></span>
+          at <b>{{ item.start | formatDate }}</b>
+        </template>
       </span>
 
       <span class="ml-3 hidden-sm-and-down task-log-view__status_part">
@@ -41,9 +46,9 @@
     </div>
 
     <v-tabs class="task-log-view__tabs" right v-model="tab">
-      <v-tab>Log</v-tab>
-      <v-tab :disabled="!isTaskStopped">Details</v-tab>
-      <v-tab v-if="isPro" :disabled="!isTaskStopped">Summary</v-tab>
+      <v-tab>{{ isEmbedRoute ? 'ログ' : 'Log' }}</v-tab>
+      <v-tab :disabled="!isTaskStopped">{{ isEmbedRoute ? '詳細' : 'Details' }}</v-tab>
+      <v-tab v-if="isPro" :disabled="!isTaskStopped">{{ isEmbedRoute ? 'サマリー' : 'Summary' }}</v-tab>
     </v-tabs>
 
     <div v-if="tab === 0">
@@ -92,7 +97,9 @@
         v-if="canStop"
         @click="stopTask(item.status === 'stopping')"
       >
-        {{ item.status === 'stopping' ? $t('forceStop') : $t('stop') }}
+        {{ item.status === 'stopping'
+          ? (isEmbedRoute ? '強制停止' : $t('forceStop'))
+          : (isEmbedRoute ? '停止' : $t('stop')) }}
       </v-btn>
 
       <v-btn
@@ -103,7 +110,7 @@
         style="right: 20px; width: 150px;"
         target="_blank"
         data-testid="task-rawLog"
-      >{{ $t('raw_log') }}
+      >{{ isEmbedRoute ? '生ログ' : $t('raw_log') }}
       </v-btn>
     </div>
 
@@ -111,7 +118,12 @@
       <v-divider style="margin-top: -1px;" />
 
       <v-container fluid class="py-0 px-5 overflow-auto pt-4">
-        <TaskDetails :item="item" :user="user" :project-id="projectId" />
+        <TaskDetails
+          :item="item"
+          :user="user"
+          :project-id="projectId"
+          :japanese-labels="isEmbedRoute"
+        />
       </v-container>
     </div>
 
@@ -311,6 +323,10 @@ export default {
 
     isPro() {
       return (process.env.VUE_APP_BUILD_TYPE || '').startsWith('pro_');
+    },
+
+    isEmbedRoute() {
+      return !!(this.$route && this.$route.meta && this.$route.meta.embed);
     },
   },
 

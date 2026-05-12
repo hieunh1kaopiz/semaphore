@@ -5,6 +5,7 @@ import (
 	"embed"
 	"fmt"
 	"net/http"
+	"net/url"
 	"os"
 	"path"
 	"strings"
@@ -608,21 +609,41 @@ func serveFile(w http.ResponseWriter, r *http.Request, name string) {
 		return
 	}
 
-	if util.WebHostURL != nil && name == "index.html" {
-		baseURL := util.WebHostURL.String()
-
-		if !strings.HasSuffix(baseURL, "/") {
-			baseURL += "/"
+	if name == "index.html" {
+		// Build a base URL from how the client reached the server (ngrok/proxy/localhost),
+		// so relative asset URLs resolve correctly even when the public hostname changes.
+		scheme := "http"
+		if r.TLS != nil {
+			scheme = "https"
+		} else if xf := r.Header.Get("X-Forwarded-Proto"); xf != "" {
+			scheme = strings.TrimSpace(strings.Split(xf, ",")[0])
+		}
+		if scheme != "http" && scheme != "https" {
+			scheme = "http"
 		}
 
-		res = []byte(
-			strings.Replace(
-				string(res),
-				`<base href="/">`,
-				fmt.Sprintf(`<base href="%s">`, baseURL),
-				1,
-			),
-		)
+		host := r.Host
+		if xfh := r.Header.Get("X-Forwarded-Host"); xfh != "" {
+			host = strings.TrimSpace(strings.Split(xfh, ",")[0])
+		}
+
+		if host != "" {
+			basePath := "/"
+			if util.WebHostURL != nil && util.WebHostURL.Path != "" && util.WebHostURL.Path != "/" {
+				p := util.WebHostURL.Path
+				if !strings.HasPrefix(p, "/") {
+					p = "/" + p
+				}
+				basePath = strings.TrimSuffix(p, "/") + "/"
+			}
+
+			u := (&url.URL{Scheme: scheme, Host: host, Path: basePath}).String()
+			if !strings.HasSuffix(u, "/") {
+				u += "/"
+			}
+
+			res = []byte(strings.Replace(string(res), `<base href="/">`, fmt.Sprintf(`<base href="%s">`, u), 1))
+		}
 	}
 
 	if !strings.HasSuffix(name, ".html") {

@@ -30,6 +30,7 @@ import Stats from '../views/project/Stats.vue';
 import Tokens from '../views/Tokens.vue';
 import AcceptInvite from '../views/AcceptInvite.vue';
 import SecretStorage from '../views/project/SecretStorages.vue';
+import TaskEmbed from '../views/TaskEmbed.vue';
 
 Vue.use(VueRouter);
 
@@ -186,6 +187,12 @@ const routes = [
     path: '/accept-invite/:token',
     component: AcceptInvite,
     props: true,
+  },
+  {
+    path: '/embed/project/:projectId/task/:taskId',
+    component: TaskEmbed,
+    props: true,
+    meta: { embed: true },
   },
 ];
 

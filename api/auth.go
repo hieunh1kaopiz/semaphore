@@ -221,6 +221,14 @@ func authenticationHandler(w http.ResponseWriter, r *http.Request) (ok bool, req
 
 	authHeader := strings.ToLower(r.Header.Get("authorization"))
 
+	// Allow an API token via ?access_token=... query so that iframe embeds and WebSocket
+	// upgrades (which cannot set the Authorization header from browsers) can authenticate.
+	if authHeader == "" {
+		if qt := r.URL.Query().Get("access_token"); qt != "" {
+			authHeader = "bearer " + strings.ToLower(qt)
+		}
+	}
+
 	if len(authHeader) > 0 && strings.Contains(authHeader, "bearer") {
 		token, err := helpers.Store(r).GetAPIToken(strings.Replace(authHeader, "bearer ", "", 1))
 
