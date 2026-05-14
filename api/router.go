@@ -483,6 +483,20 @@ func Route(
 	projectScheduleManagement.HandleFunc("/{schedule_id}/active", projects.SetScheduleActive).Methods("PUT")
 	projectScheduleManagement.HandleFunc("/{schedule_id}", projects.RemoveSchedule).Methods("DELETE")
 
+	// LTU custom: schedule endpoints for task_runner users (CanRunProjectTasks only).
+	// Mirrors /schedules but filtered by ltu_user_host_binding; lives at /ltu/schedules.
+	ltuProjectAPI := authenticatedAPI.PathPrefix("/project/{project_id}").Subrouter()
+	ltuProjectAPI.Use(projects.ProjectMiddleware, projects.GetMustCanMiddleware(db.CanRunProjectTasks))
+	ltuProjectAPI.Path("/ltu/schedules").HandlerFunc(projects.LtuGetSchedules).Methods("GET", "HEAD")
+	ltuProjectAPI.Path("/ltu/schedules").HandlerFunc(projects.LtuAddSchedule).Methods("POST")
+	ltuProjectAPI.Path("/ltu/schedules/validate").HandlerFunc(projects.ValidateScheduleCronFormat).Methods("POST")
+	ltuScheduleMgmt := ltuProjectAPI.PathPrefix("/ltu/schedules").Subrouter()
+	ltuScheduleMgmt.Use(projects.SchedulesMiddleware)
+	ltuScheduleMgmt.HandleFunc("/{schedule_id}", projects.LtuGetSchedule).Methods("GET", "HEAD")
+	ltuScheduleMgmt.HandleFunc("/{schedule_id}", projects.LtuUpdateSchedule).Methods("PUT")
+	ltuScheduleMgmt.HandleFunc("/{schedule_id}/active", projects.LtuSetScheduleActive).Methods("PUT")
+	ltuScheduleMgmt.HandleFunc("/{schedule_id}", projects.LtuRemoveSchedule).Methods("DELETE")
+
 	projectViewManagement := projectUserAPI.PathPrefix("/views").Subrouter()
 	projectViewManagement.Use(projects.ViewMiddleware)
 	projectViewManagement.HandleFunc("/{view_id}", projects.GetViews).Methods("GET", "HEAD")
