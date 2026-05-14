@@ -17,4 +17,6 @@ type LtuVersionStore interface {
 	GetClientVersions(projectID int) ([]LtuClientVersion, error)
 	GetClientVersionByHost(projectID int, hostName string) (LtuClientVersion, error)
 	UpsertClientVersion(projectID, inventoryID int, hostName, tag string) error
+	// LTU custom: host binding
+	GetUserAllowedHosts(userID, projectID int) ([]string, error)
 }

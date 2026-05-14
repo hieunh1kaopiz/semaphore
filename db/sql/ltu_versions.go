@@ -98,3 +98,24 @@ func (d *SqlDb) UpsertClientVersion(projectID, inventoryID int, hostName, tag st
 	}
 	return nil
 }
+
+// LTU custom: GetUserAllowedHosts returns the allowed_host values for a user in a project.
+func (d *SqlDb) GetUserAllowedHosts(userID, projectID int) ([]string, error) {
+	type row struct {
+		AllowedHost string `db:"allowed_host"`
+	}
+	var rows []row
+	_, err := d.selectAll(
+		&rows,
+		"select allowed_host from ltu_user_host_binding where user_id=? and project_id=?",
+		userID, projectID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]string, len(rows))
+	for i, r := range rows {
+		out[i] = r.AllowedHost
+	}
+	return out, nil
+}
