@@ -39,17 +39,25 @@ func refreshSchedulePool(r *http.Request) {
 // GetSchedule returns single template by ID
 func GetSchedule(w http.ResponseWriter, r *http.Request) {
 	schedule := helpers.GetFromContext(r, "schedule").(db.Schedule)
+	// LTU custom: 404 (not 403) to avoid leaking schedule existence
+	if !ltuCheckScheduleAccess(r, schedule, w, http.StatusNotFound) {
+		return
+	}
 	helpers.WriteJSON(w, http.StatusOK, schedule)
 }
 
 func GetProjectSchedules(w http.ResponseWriter, r *http.Request) {
 	project := helpers.GetFromContext(r, "project").(db.Project)
 
-	tplSchedules, err := helpers.Store(r).GetProjectSchedules(project.ID, false, false)
+	// LTU custom: includeTaskParams=true so target_hosts is available for filtering
+	tplSchedules, err := helpers.Store(r).GetProjectSchedules(project.ID, true, false)
 	if err != nil {
 		helpers.WriteError(w, err)
 		return
 	}
+
+	// LTU custom: filter by per-user host binding
+	tplSchedules = ltuFilterProjectSchedules(r, tplSchedules)
 
 	helpers.WriteJSON(w, http.StatusOK, tplSchedules)
 }
@@ -135,6 +143,11 @@ func AddSchedule(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// LTU custom: validate target_hosts binding before save
+	if !ltuCheckScheduleAccess(r, schedule, w, http.StatusForbidden) {
+		return
+	}
+
 	if !validateSchedulePayload(&schedule, w) {
 		return
 	}
@@ -165,6 +178,14 @@ func UpdateSchedule(w http.ResponseWriter, r *http.Request) {
 
 	var schedule db.Schedule
 	if !helpers.Bind(w, r, &schedule) {
+		return
+	}
+
+	// LTU custom: check both old and new target_hosts binding
+	if !ltuCheckScheduleAccess(r, oldSchedule, w, http.StatusForbidden) {
+		return
+	}
+	if !ltuCheckScheduleAccess(r, schedule, w, http.StatusForbidden) {
 		return
 	}
 
@@ -210,6 +231,11 @@ func UpdateSchedule(w http.ResponseWriter, r *http.Request) {
 func SetScheduleActive(w http.ResponseWriter, r *http.Request) {
 	oldSchedule := helpers.GetFromContext(r, "schedule").(db.Schedule)
 
+	// LTU custom: check host binding before toggle
+	if !ltuCheckScheduleAccess(r, oldSchedule, w, http.StatusForbidden) {
+		return
+	}
+
 	var schedule struct {
 		Active bool `json:"active"`
 	}
@@ -240,6 +266,11 @@ func SetScheduleActive(w http.ResponseWriter, r *http.Request) {
 // RemoveSchedule deletes a schedule from the database
 func RemoveSchedule(w http.ResponseWriter, r *http.Request) {
 	schedule := helpers.GetFromContext(r, "schedule").(db.Schedule)
+
+	// LTU custom: check host binding before delete
+	if !ltuCheckScheduleAccess(r, schedule, w, http.StatusForbidden) {
+		return
+	}
 
 	err := helpers.Store(r).DeleteSchedule(schedule.ProjectID, schedule.ID)
 	if err != nil {
