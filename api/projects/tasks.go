@@ -79,13 +79,11 @@ func GetTasksList(w http.ResponseWriter, r *http.Request, limit int) {
 
 	if tpl != nil {
 		tasks, err = helpers.Store(r).GetTemplateTasks(tpl.(db.Template).ProjectID, tpl.(db.Template).ID, db.RetrieveQueryParams{
-			Count:      limit,
-			TaskFilter: ltuTaskUserFilter(r), // LTU custom: filter by triggering user
+			Count: limit,
 		})
 	} else {
 		tasks, err = helpers.Store(r).GetProjectTasks(project.ID, db.RetrieveQueryParams{
-			Count:      limit,
-			TaskFilter: ltuTaskUserFilter(r), // LTU custom: filter by triggering user
+			Count: limit,
 		})
 	}
 
@@ -93,6 +91,13 @@ func GetTasksList(w http.ResponseWriter, r *http.Request, limit int) {
 		util.LogErrorF(err, log.Fields{"error": "Bad request. Cannot get tasks list from database"})
 		w.WriteHeader(http.StatusBadRequest)
 		return
+	}
+
+	// LTU custom: filter by ownership + allowed host bindings for non-admin users
+	user := helpers.UserFromContext(r)
+	if !user.Admin {
+		allowedHosts, _ := ltuGetAllowedHosts(r)
+		tasks = ltuFilterTasks(tasks, user.ID, allowedHosts)
 	}
 
 	helpers.WriteJSON(w, http.StatusOK, tasks)
