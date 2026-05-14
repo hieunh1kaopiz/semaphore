@@ -1,8 +1,9 @@
 package projects
 
 // LTU custom: per-user host-binding authorization for task triggers.
-// Reads target_hosts from task.Environment (survey variable) and checks
-// against ltu_user_host_binding for the requesting user.
+// Reads target_hosts from task.Environment (survey variable), expands Ansible
+// group names to individual hosts, then checks each host against
+// ltu_user_host_binding for the requesting user.
 
 import (
 	"fmt"
@@ -38,10 +39,19 @@ func LtuHostAuthorizationMiddleware(next http.Handler) http.Handler {
 		}
 
 		// Extract target_hosts from task environment (survey variable)
-		targetHost := ltuExtractTargetHost(task.Environment)
-		if targetHost == "" {
+		targetValue := ltuExtractTargetHost(task.Environment)
+		if targetValue == "" {
 			helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{
 				"error": "target_hosts is required in environment",
+			})
+			return
+		}
+
+		// Expand group names → individual hosts using the task's inventory
+		resolvedHosts, err := ltuResolveToHosts(store, project.ID, task, targetValue)
+		if err != nil {
+			helpers.WriteJSON(w, http.StatusBadRequest, map[string]string{
+				"error": fmt.Sprintf("cannot resolve target_hosts '%s': %s", targetValue, err),
 			})
 			return
 		}
@@ -60,16 +70,24 @@ func LtuHostAuthorizationMiddleware(next http.Handler) http.Handler {
 			}
 		}
 
+		// Build quick-lookup set
+		allowedSet := make(map[string]struct{}, len(allowedHosts))
 		for _, h := range allowedHosts {
-			if h == targetHost {
-				next.ServeHTTP(w, r)
+			allowedSet[h] = struct{}{}
+		}
+
+		// Every resolved host must be in the user's allowed set
+		for _, host := range resolvedHosts {
+			if _, allowed := allowedSet[host]; !allowed {
+				log.Infof("[ltu-host-auth] denied: user=%s target=%s resolved_host=%s project=%d",
+					user.Username, targetValue, host, project.ID)
+				helpers.WriteJSON(w, http.StatusForbidden, map[string]string{
+					"error": fmt.Sprintf("user '%s' is not allowed to deploy to host '%s'", user.Username, host),
+				})
 				return
 			}
 		}
 
-		log.Infof("[ltu-host-auth] denied: user=%s target=%s project=%d", user.Username, targetHost, project.ID)
-		helpers.WriteJSON(w, http.StatusForbidden, map[string]string{
-			"error": fmt.Sprintf("user '%s' is not allowed to deploy to host '%s'", user.Username, targetHost),
-		})
+		next.ServeHTTP(w, r)
 	})
 }
