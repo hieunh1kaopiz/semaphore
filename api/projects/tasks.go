@@ -79,11 +79,13 @@ func GetTasksList(w http.ResponseWriter, r *http.Request, limit int) {
 
 	if tpl != nil {
 		tasks, err = helpers.Store(r).GetTemplateTasks(tpl.(db.Template).ProjectID, tpl.(db.Template).ID, db.RetrieveQueryParams{
-			Count: limit,
+			Count:      limit,
+			TaskFilter: ltuTaskUserFilter(r), // LTU custom: filter by triggering user
 		})
 	} else {
 		tasks, err = helpers.Store(r).GetProjectTasks(project.ID, db.RetrieveQueryParams{
-			Count: limit,
+			Count:      limit,
+			TaskFilter: ltuTaskUserFilter(r), // LTU custom: filter by triggering user
 		})
 	}
 
@@ -114,6 +116,10 @@ func GetLastTasks(w http.ResponseWriter, r *http.Request) {
 // GetTask returns a task based on its id
 func GetTask(w http.ResponseWriter, r *http.Request) {
 	task := helpers.GetFromContext(r, "task").(db.Task)
+	// LTU custom: non-admin users only see tasks they triggered
+	if !ltuCheckTaskOwnership(r, task, w) {
+		return
+	}
 	helpers.WriteJSON(w, http.StatusOK, task)
 }
 
@@ -231,6 +237,10 @@ func GetTaskStages(w http.ResponseWriter, r *http.Request) {
 // GetTaskOutput returns the logged task output by id and writes it as json or returns error
 func GetTaskOutput(w http.ResponseWriter, r *http.Request) {
 	task := helpers.GetFromContext(r, "task").(db.Task)
+	// LTU custom: non-admin users only see tasks they triggered
+	if !ltuCheckTaskOwnership(r, task, w) {
+		return
+	}
 	project := helpers.GetFromContext(r, "project").(db.Project)
 
 	var output []db.TaskOutput
@@ -257,6 +267,10 @@ func outputToBytes(lines []db.TaskOutput) []byte {
 
 func GetTaskRawOutput(w http.ResponseWriter, r *http.Request) {
 	task := helpers.GetFromContext(r, "task").(db.Task)
+	// LTU custom: non-admin users only see tasks they triggered
+	if !ltuCheckTaskOwnership(r, task, w) {
+		return
+	}
 	project := helpers.GetFromContext(r, "project").(db.Project)
 
 	const chunkSize = 10000

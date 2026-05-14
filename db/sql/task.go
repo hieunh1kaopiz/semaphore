@@ -290,6 +290,11 @@ func (d *SqlDb) getTasks(projectID int, templateID *int, taskIDs []int, params d
 		q = q.Where(squirrel.Eq{"status": params.TaskFilter.Status})
 	}
 
+	// LTU custom: filter by triggering user when set
+	if params.TaskFilter != nil && params.TaskFilter.UserID != nil {
+		q = q.Where("task.user_id=?", *params.TaskFilter.UserID)
+	}
+
 	if templateID == nil {
 		q = q.Where("tpl.project_id=?", projectID)
 	} else {
