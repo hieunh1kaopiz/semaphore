@@ -76,7 +76,7 @@ func (t *TaskRunner) sendMailAlert() {
 		return
 	}
 
-	for _, uid := range t.users {
+	for _, uid := range t.ltuMailRecipients() {
 		user, err := t.pool.store.GetUser(uid)
 
 		if err != nil {
@@ -85,6 +85,10 @@ func (t *TaskRunner) sendMailAlert() {
 		}
 
 		if !user.Alert {
+			continue
+		}
+
+		if user.Email == "" {
 			continue
 		}
 
@@ -99,7 +103,7 @@ func (t *TaskRunner) sendMailAlert() {
 			util.Config.EmailPassword,
 			util.Config.EmailSender,
 			user.Email,
-			fmt.Sprintf("Task '%s' failed", t.Template.Name),
+			t.ltuMailSubject(author),
 			body.String(),
 		); err != nil {
 			util.LogError(err)

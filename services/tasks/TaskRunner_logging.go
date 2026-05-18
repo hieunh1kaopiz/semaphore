@@ -117,7 +117,7 @@ func (t *TaskRunner) SetStatus(status task_logger.TaskStatus) {
 		localJob.SetStatus(status)
 	}
 
-	if status == task_logger.TaskFailStatus {
+	if status == task_logger.TaskFailStatus || status == task_logger.TaskSuccessStatus {
 		t.sendMailAlert()
 	}
 
