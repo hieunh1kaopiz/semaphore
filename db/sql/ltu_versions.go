@@ -99,6 +99,99 @@ func (d *SqlDb) UpsertClientVersion(projectID, inventoryID int, hostName, tag st
 	return nil
 }
 
+func (d *SqlDb) GetProjectHostBindings(projectID int) ([]db.LtuHostBindingDetail, error) {
+	var rows []db.LtuHostBindingDetail
+	_, err := d.selectAll(
+		&rows,
+		"SELECT b.id, b.user_id, b.project_id, b.allowed_host, b.description, b.created_at,"+
+			" u.username, u.email"+
+			" FROM ltu_user_host_binding b"+
+			" JOIN `user` u ON b.user_id = u.id"+
+			" WHERE b.project_id = ?"+
+			" ORDER BY b.user_id ASC, b.allowed_host ASC",
+		projectID,
+	)
+	return rows, err
+}
+
+func (d *SqlDb) GetHostBinding(bindingID, projectID int) (db.LtuHostBinding, error) {
+	var b db.LtuHostBinding
+	err := d.Sql().SelectOne(
+		&b,
+		d.PrepareQuery("SELECT id, user_id, project_id, allowed_host, description, created_at"+
+			" FROM ltu_user_host_binding WHERE id=? AND project_id=?"),
+		bindingID, projectID,
+	)
+	return b, err
+}
+
+func (d *SqlDb) GetHostBindingDetail(bindingID, projectID int) (db.LtuHostBindingDetail, error) {
+	var b db.LtuHostBindingDetail
+	err := d.Sql().SelectOne(
+		&b,
+		d.PrepareQuery("SELECT b.id, b.user_id, b.project_id, b.allowed_host, b.description, b.created_at,"+
+			" u.username, u.email"+
+			" FROM ltu_user_host_binding b"+
+			" JOIN `user` u ON b.user_id = u.id"+
+			" WHERE b.id=? AND b.project_id=?"),
+		bindingID, projectID,
+	)
+	return b, err
+}
+
+func (d *SqlDb) CreateHostBinding(b db.LtuHostBinding) (db.LtuHostBinding, error) {
+	count, err := d.Sql().SelectInt(
+		d.PrepareQuery("SELECT COUNT(*) FROM ltu_user_host_binding WHERE user_id=? AND project_id=? AND allowed_host=?"),
+		b.UserID, b.ProjectID, b.AllowedHost,
+	)
+	if err != nil {
+		return db.LtuHostBinding{}, err
+	}
+	if count > 0 {
+		return db.LtuHostBinding{}, fmt.Errorf("binding already exists: %w", db.ErrInvalidOperation)
+	}
+	now := tz.Now()
+	res, err := d.exec(
+		"INSERT INTO ltu_user_host_binding (user_id, project_id, allowed_host, description, created_at, updated_at)"+
+			" VALUES (?, ?, ?, ?, ?, ?)",
+		b.UserID, b.ProjectID, b.AllowedHost, b.Description, now, now,
+	)
+	if err != nil {
+		return db.LtuHostBinding{}, err
+	}
+	id, _ := res.LastInsertId()
+	b.ID = int(id)
+	b.CreatedAt = now
+	return b, nil
+}
+
+func (d *SqlDb) UpdateHostBinding(b db.LtuHostBinding) error {
+	count, err := d.Sql().SelectInt(
+		d.PrepareQuery("SELECT COUNT(*) FROM ltu_user_host_binding WHERE user_id=? AND project_id=? AND allowed_host=? AND id!=?"),
+		b.UserID, b.ProjectID, b.AllowedHost, b.ID,
+	)
+	if err != nil {
+		return err
+	}
+	if count > 0 {
+		return fmt.Errorf("binding already exists: %w", db.ErrInvalidOperation)
+	}
+	now := tz.Now()
+	_, err = d.exec(
+		"UPDATE ltu_user_host_binding SET allowed_host=?, description=?, updated_at=? WHERE id=? AND project_id=?",
+		b.AllowedHost, b.Description, now, b.ID, b.ProjectID,
+	)
+	return err
+}
+
+func (d *SqlDb) DeleteHostBinding(bindingID, projectID int) error {
+	_, err := d.exec(
+		"DELETE FROM ltu_user_host_binding WHERE id=? AND project_id=?",
+		bindingID, projectID,
+	)
+	return err
+}
+
 // LTU custom: GetUserAllowedHosts returns the allowed_host values for a user in a project.
 func (d *SqlDb) GetUserAllowedHosts(userID, projectID int) ([]string, error) {
 	type row struct {

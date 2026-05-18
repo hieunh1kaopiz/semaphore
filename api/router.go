@@ -497,6 +497,15 @@ func Route(
 	ltuScheduleMgmt.HandleFunc("/{schedule_id}/active", projects.LtuSetScheduleActive).Methods("PUT")
 	ltuScheduleMgmt.HandleFunc("/{schedule_id}", projects.LtuRemoveSchedule).Methods("DELETE")
 
+	// LTU admin: host-binding CRUD (project owner or site admin only; admin check is in-handler).
+	ltuAdminAPI := authenticatedAPI.PathPrefix("/project/{project_id}").Subrouter()
+	ltuAdminAPI.Use(projects.ProjectMiddleware)
+	ltuAdminAPI.Path("/ltu/host-bindings").HandlerFunc(projects.LtuListHostBindings).Methods("GET", "HEAD")
+	ltuAdminAPI.Path("/ltu/host-bindings").HandlerFunc(projects.LtuCreateHostBinding).Methods("POST")
+	ltuBindingMgmt := ltuAdminAPI.PathPrefix("/ltu/host-bindings").Subrouter()
+	ltuBindingMgmt.HandleFunc("/{binding_id}", projects.LtuUpdateHostBinding).Methods("PUT")
+	ltuBindingMgmt.HandleFunc("/{binding_id}", projects.LtuDeleteHostBinding).Methods("DELETE")
+
 	projectViewManagement := projectUserAPI.PathPrefix("/views").Subrouter()
 	projectViewManagement.Use(projects.ViewMiddleware)
 	projectViewManagement.HandleFunc("/{view_id}", projects.GetViews).Methods("GET", "HEAD")
