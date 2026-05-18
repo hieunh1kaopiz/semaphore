@@ -71,6 +71,10 @@ const routes = [
     component: () => import('@/views/ltu/InstancesTab.vue'),
   },
   {
+    path: '/project/:projectId/host-binding',
+    component: () => import('@/views/ltu/HostBindingTab.vue'),
+  },
+  {
     path: '/project/:projectId/schedule',
     component: Schedule,
   },

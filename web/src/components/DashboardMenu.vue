@@ -36,6 +36,15 @@
       </v-tab>
 
       <v-tab
+        v-if="canUpdateProject"
+        key="host-binding"
+        :to="`/project/${projectId}/host-binding`"
+        data-testid="dashboard-host-binding"
+      >
+        <v-icon left small>mdi-account-key</v-icon>Host Binding
+      </v-tab>
+
+      <v-tab
         v-if="isPro && canUpdateProject && projectType === ''"
         key="runners"
         :to="`/project/${projectId}/runners`"

@@ -104,7 +104,7 @@ func (d *SqlDb) GetProjectHostBindings(projectID int) ([]db.LtuHostBindingDetail
 	_, err := d.selectAll(
 		&rows,
 		"SELECT b.id, b.user_id, b.project_id, b.allowed_host, b.description, b.created_at,"+
-			" u.username, u.email"+
+			" u.name, u.username, u.email"+
 			" FROM ltu_user_host_binding b"+
 			" JOIN `user` u ON b.user_id = u.id"+
 			" WHERE b.project_id = ?"+
@@ -130,7 +130,7 @@ func (d *SqlDb) GetHostBindingDetail(bindingID, projectID int) (db.LtuHostBindin
 	err := d.Sql().SelectOne(
 		&b,
 		d.PrepareQuery("SELECT b.id, b.user_id, b.project_id, b.allowed_host, b.description, b.created_at,"+
-			" u.username, u.email"+
+			" u.name, u.username, u.email"+
 			" FROM ltu_user_host_binding b"+
 			" JOIN `user` u ON b.user_id = u.id"+
 			" WHERE b.id=? AND b.project_id=?"),
